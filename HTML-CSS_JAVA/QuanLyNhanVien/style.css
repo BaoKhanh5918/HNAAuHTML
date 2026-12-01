@@ -1,12 +1,15 @@
 :root {
+    --bg: #eef2f6;
+    --teal: #6aafb0;
+    --teal-dark: #4f9395;
     --primary: #4a4aaf;
-    --primary-dark: #38389a;
-    --teal-1: #7bbcbd;
-    --teal-2: #5a9fa1;
-    --text: #2d3748;
-    --muted: #718096;
-    --radius-lg: 18px;
-    --radius-md: 12px;
+    --primary-dark: #37379a;
+    --text: #2b3440;
+    --muted: #7b8794;
+    --line: #edf0f3;
+    --radius-xl: 20px;
+    --radius-lg: 14px;
+    --radius-md: 10px;
     --radius-sm: 8px;
 }
 
@@ -20,89 +23,89 @@ body {
     font-family: "Segoe UI", Roboto, Arial, sans-serif;
     font-size: 14px;
     color: var(--text);
-    background: linear-gradient(135deg, #eef2f7 0%, #dfe9f3 100%);
+    background: var(--bg);
     min-height: 100vh;
-    padding: 32px 16px;
+    padding: 36px 16px;
 }
 
 
 .container {
-    max-width: 1050px;
+    max-width: 1040px;
     margin: 0 auto;
-    background: linear-gradient(160deg, var(--teal-1), var(--teal-2));
-    padding: 28px;
-    border-radius: var(--radius-lg);
-    box-shadow: 0 12px 32px rgba(40, 90, 92, 0.25);
+    padding: 28px 30px 32px;
+    background: linear-gradient(160deg, #78bcbd 0%, var(--teal) 55%, var(--teal-dark) 100%);
+    border: 10px solid #fff;
+    border-radius: var(--radius-xl);
+    box-shadow: 0 14px 36px rgba(30, 70, 75, 0.18);
 }
 
 .page-title {
     color: #fff;
     font-size: 22px;
+    font-weight: 700;
     margin-bottom: 22px;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    letter-spacing: 0.3px;
 }
-
 
 .toolbar {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 12px;
-    margin-bottom: 22px;
-    padding: 14px 16px;
-    background: rgba(255, 255, 255, 0.18);
-    border-radius: var(--radius-md);
+    margin-bottom: 24px;
 }
 
 .toolbar label {
     color: #fff;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .toolbar input {
-    width: 190px;
+    width: 200px;
 }
 
-
 .btn {
-    background: var(--primary);
-    color: #fff;
-    border: none;
+    min-width: 110px;
     padding: 10px 20px;
+    font-family: inherit;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 700;
+    color: #fff;
+    background: var(--primary);
+    border: none;
     border-radius: var(--radius-sm);
     cursor: pointer;
-    box-shadow: 0 3px 8px rgba(74, 74, 175, 0.35);
-    transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    box-shadow: 0 4px 10px rgba(74, 74, 175, 0.35);
+    transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
 .btn:hover {
     background: var(--primary-dark);
     transform: translateY(-2px);
-    box-shadow: 0 6px 14px rgba(74, 74, 175, 0.45);
+    box-shadow: 0 8px 16px rgba(74, 74, 175, 0.45);
 }
 
 .btn:active {
     transform: translateY(0);
+    box-shadow: 0 3px 8px rgba(74, 74, 175, 0.35);
 }
 
 .btn-cancel {
-    background: #8a94a3;
-    box-shadow: 0 3px 8px rgba(100, 110, 125, 0.35);
+    background: #8793a3;
+    box-shadow: 0 4px 10px rgba(90, 100, 115, 0.3);
 }
 
 .btn-cancel:hover {
-    background: #6b7482;
-    box-shadow: 0 6px 14px rgba(100, 110, 125, 0.45);
+    background: #6b7686;
+    box-shadow: 0 8px 16px rgba(90, 100, 115, 0.4);
 }
 
 .form-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 16px 40px;
-    margin-bottom: 24px;
+    gap: 16px 44px;
+    margin-bottom: 26px;
 }
 
 .form-group {
@@ -111,41 +114,46 @@ body {
 }
 
 .form-group label {
-    width: 115px;
+    width: 118px;
+    flex-shrink: 0;
     color: #fff;
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .form-group input {
     flex: 1;
+    min-width: 0;
 }
 
 input[type="text"] {
     padding: 10px 14px;
+    font-family: inherit;
     font-size: 14px;
     color: var(--text);
     background: #fff;
     border: 2px solid transparent;
     border-radius: var(--radius-sm);
     outline: none;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 input[type="text"]:focus {
     border-color: var(--primary);
-    box-shadow: 0 0 0 4px rgba(74, 74, 175, 0.18);
+    box-shadow: 0 0 0 4px rgba(74, 74, 175, 0.2);
 }
 
 input:disabled {
-    background: #e6ebf0;
     color: var(--muted);
+    background: #e3e8ec;
     cursor: not-allowed;
+    box-shadow: none;
 }
 
 .actions {
     display: flex;
     gap: 12px;
-    margin-top: 10px;
+    margin-top: 12px;
 }
 
 
@@ -153,12 +161,12 @@ input:disabled {
     display: none;
     align-items: center;
     gap: 10px;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
     padding: 10px 14px;
     color: #fff;
     font-weight: 600;
-    background: rgba(255, 255, 255, 0.18);
-    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: var(--radius-md);
 }
 
 .csv-picker input[type="file"] {
@@ -181,18 +189,20 @@ input:disabled {
     background: var(--primary-dark);
 }
 
+
 .table-title {
-    color: #fff;
-    font-size: 15px;
     margin-bottom: 10px;
-    padding-left: 4px;
+    padding-left: 2px;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 14px;
+    font-weight: 600;
 }
 
 .table-wrapper {
     background: #fff;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     overflow-x: auto;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14);
 }
 
 table {
@@ -210,20 +220,20 @@ td {
 }
 
 thead th {
-    background: #f5f8fa;
-    color: #1a202c;
+    color: #1a2230;
     font-weight: 700;
-    border-bottom: 2px solid #e2e8f0;
+    background: #f7f9fb;
+    border-bottom: 2px solid #e6ebf0;
 }
 
 th.sortable {
     cursor: pointer;
     user-select: none;
-    transition: background 0.2s;
+    transition: background 0.2s ease;
 }
 
 th.sortable:hover {
-    background: #e8eef3;
+    background: #eaf0f5;
 }
 
 th.sortable span {
@@ -233,11 +243,11 @@ th.sortable span {
 
 tbody tr {
     cursor: pointer;
-    transition: background 0.15s;
+    transition: background 0.15s ease;
 }
 
-tbody tr td {
-    border-bottom: 1px solid #edf2f7;
+tbody td {
+    border-bottom: 1px solid var(--line);
 }
 
 tbody tr:last-child td {
@@ -249,13 +259,13 @@ tbody tr:nth-child(even) {
 }
 
 tbody tr:hover {
-    background: #e6f4f4;
+    background: #e8f5f5;
 }
 
 
 tbody tr.selected,
 tbody tr.selected-row {
-    background: #cfeaea !important;
+    background: #d3ecec !important;
     box-shadow: inset 4px 0 0 var(--primary);
 }
 
@@ -263,6 +273,7 @@ tbody tr.selected-row {
 .badge,
 .badge-year {
     display: inline-block;
+    min-width: 52px;
     padding: 4px 12px;
     font-size: 12px;
     font-weight: 700;
@@ -270,13 +281,13 @@ tbody tr.selected-row {
 }
 
 .badge-green {
-    background: #d9f5df;
     color: #1c9a3a;
+    background: #d9f5df;
 }
 
 .badge-orange {
-    background: #ffe9d0;
     color: #d9730d;
+    background: #ffe9d0;
 }
 
 .btn-delete {
@@ -286,16 +297,16 @@ tbody tr.selected-row {
     width: 34px;
     height: 34px;
     font-size: 16px;
-    color: #d33;
-    background: #fdeaea;
+    color: #d93025;
+    background: #fdecea;
     border: none;
     border-radius: 50%;
     cursor: pointer;
-    transition: background 0.2s, transform 0.15s;
+    transition: background 0.2s ease, transform 0.15s ease;
 }
 
 .btn-delete:hover {
-    background: #f8c9c9;
+    background: #f9c9c4;
     transform: scale(1.12);
 }
 
@@ -305,18 +316,24 @@ tbody tr.selected-row {
 }
 
 .empty-row td {
-    padding: 28px;
+    padding: 30px;
     color: var(--muted);
     cursor: default;
 }
 
 @media (max-width: 760px) {
+    body {
+        padding: 16px 8px;
+    }
+
     .container {
-        padding: 18px;
+        padding: 20px 16px 24px;
+        border-width: 6px;
     }
 
     .form-grid {
         grid-template-columns: 1fr;
+        gap: 12px;
     }
 
     .toolbar input {
