@@ -1,76 +1,77 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Danh Sách Nhân Viên</title>
-    <link rel="stylesheet" href="css/style.css">
+    <title>Quản lý nhân viên</title>
+    <link rel="stylesheet" href="style.css">
 </head>
-<body>
-    <h2 class="page-title">Danh Sách Nhân Viên</h2>
 
+<body>
     <div class="container">
-        <!-- Thanh công cụ phía trên -->
-        <div class="top-bar">
-            <div class="search-group">
-                <label for="searchId">Nhập Mã Nhân viên</label>
-                <input type="text" id="searchId" placeholder="">
-                <button type="button" class="btn" id="btnSearch">Tìm kiếm</button>
-            </div>
-            <button type="button" class="btn" id="btnGoToAdd">Thêm mới nhân viên</button>
-            <button type="button" class="btn" id="btnUpdate">Sửa thông tin</button>
+
+        <div class="toolbar">
+            <label for="inputSearch">Nhập Mã Nhân viên</label>
+            <input type="text" id="inputSearch">
+            <button type="button" class="btn" id="btnSearch">Tìm kiếm</button>
+            <button type="button" class="btn" id="btnAdd">Thêm mới nhân viên</button>
+            <button type="button" class="btn" id="btnEdit">Sửa thông tin</button>
+            <button type="button" class="btn" id="btnSaveNew" hidden>Lưu nhân viên</button>
+            <button type="button" class="btn btn-cancel" id="btnCancelNew" hidden>Huỷ</button>
         </div>
 
-        <!-- Khu vực hiển thị thông tin nhân viên để chỉnh sửa -->
         <div class="form-grid">
             <div class="form-group">
-                <label for="empId">Mã nhân viên</label>
-                <input type="text" id="empId" disabled>
+                <label for="maNV">Mã nhân viên</label>
+                <input type="text" id="maNV" disabled>
             </div>
             <div class="form-group">
-                <label for="empName">Họ & tên</label>
-                <input type="text" id="empName">
+                <label for="hoTen">Họ &amp; tên</label>
+                <input type="text" id="hoTen">
             </div>
             <div class="form-group">
-                <label for="empPhone">Số điện thoại</label>
-                <input type="text" id="empPhone">
+                <label for="soDienThoai">Số điện thoại</label>
+                <input type="text" id="soDienThoai">
             </div>
             <div class="form-group">
-                <label for="empAccount">Tài khoản</label>
-                <input type="text" id="empAccount">
+                <label for="taiKhoan">Tài khoản</label>
+                <input type="text" id="taiKhoan">
             </div>
             <div class="form-group">
-                <label for="empEmail">Email</label>
-                <input type="email" id="empEmail">
+                <label for="email">Email</label>
+                <input type="text" id="email">
             </div>
             <div class="form-group">
-                <label for="empYear">Năm sinh</label>
-                <input type="text" id="empYear">
+                <label for="namSinh">Năm sinh</label>
+                <input type="text" id="namSinh">
             </div>
         </div>
 
-        <!-- Bảng hiển thị danh sách -->
-        <div class="table-title">Hiển thị DS Nhân viên</div>
-        <table>
-            <thead>
-                <tr>
-                    <th>STT</th>
-                    <th>Mã NV ⬍</th>
-                    <th>Họ & tên ⬍</th>
-                    <th>Số điện thoại ⬍</th>
-                    <th>Tài khoản</th>
-                    <th>Email</th>
-                    <th>Năm sinh ⬍</th>
-                    <th>Hành động</th>
-                </tr>
-            </thead>
-            <tbody id="employeeTableBody">
-                <!-- Dữ liệu sẽ được render bằng JavaScript -->
-            </tbody>
-        </table>
+        <h4 class="table-title">Hiển thị DS Nhân viên</h4>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th class="sortable" data-key="maNV">Mã NV <span>⬍</span></th>
+                        <th class="sortable" data-key="hoTen">Họ &amp; tên <span>⬍</span></th>
+                        <th class="sortable" data-key="soDienThoai">Số điện thoại <span>⬍</span></th>
+                        <th>Tài khoản</th>
+                        <th>Email</th>
+                        <th class="sortable" data-key="namSinh">Năm sinh <span>⬍</span></th>
+                        <th>Hành động</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+
     </div>
 
     <script src="js/main.js"></script>
-    <script src="/HTML-CSS_JAVA/QuanLyNhanVien/js/demo.baihoc.js"></script>
+    <script src="js/demo.baihoc.js"></script>
 </body>
+
 </html>

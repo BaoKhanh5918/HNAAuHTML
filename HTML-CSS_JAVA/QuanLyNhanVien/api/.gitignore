@@ -1,0 +1,4 @@
+bin/
+obj/
+data/employees.json
+data/employees.json.*

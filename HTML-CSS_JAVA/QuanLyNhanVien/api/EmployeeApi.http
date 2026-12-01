@@ -1,0 +1,40 @@
+@EmployeeApi_HostAddress = http://localhost:5101
+
+### Get all employees
+GET {{EmployeeApi_HostAddress}}/api/employees
+Accept: application/json
+
+### Get an employee
+GET {{EmployeeApi_HostAddress}}/api/employees/1
+Accept: application/json
+
+### Create an employee
+POST {{EmployeeApi_HostAddress}}/api/employees
+Content-Type: application/json
+
+{
+  "id": "NV900",
+  "name": "Nguyễn Văn A",
+  "phone": "0900000000",
+  "account": "nguyenvana",
+  "email": "nguyenvana@example.com",
+  "year": "2000"
+}
+
+### Update an employee
+PUT {{EmployeeApi_HostAddress}}/api/employees/NV900
+Content-Type: application/json
+
+{
+  "name": "Nguyễn Văn A",
+  "phone": "0900000000",
+  "account": "nguyenvana",
+  "email": "nguyenvana@example.com",
+  "year": "2001"
+}
+
+### Delete an employee
+DELETE {{EmployeeApi_HostAddress}}/api/employees/NV900
+
+### Get a missing employee
+GET {{EmployeeApi_HostAddress}}/api/employees/does-not-exist

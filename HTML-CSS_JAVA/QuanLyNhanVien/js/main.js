@@ -1,79 +1,65 @@
-const STORAGE_KEY = "EMPLOYEES_DATA";
+const API_URL = "http://localhost:5101/api/employees";
 
-// Dữ liệu mẫu khởi tạo ban đầu nếu localStorage chưa có dữ liệu (giống ảnh đề bài)
-const defaultEmployees = [
-    {
-        id: "NV123",
-        name: "Nguyện Văn Thạo",
-        phone: "0945234125",
-        account: "thaonv",
-        email: "thaonv@gmail.com",
-        year: "1994"
-    },
-    {
-        id: "NV345",
-        name: "Trần Trọng Phúc",
-        phone: "0965345123",
-        account: "phuctt",
-        email: "phuctt@gmail.com",
-        year: "1995"
-    },
-    {
-        id: "NV456",
-        name: "Nguyễn Chí Tài",
-        phone: "986543789",
-        account: "tainc",
-        email: "tainc@gmail.com",
-        year: "1996"
-    }
-];
+let employees = [];
+let selectedEmployeeId = null;
+let isAddingEmployee = false;
 
-let selectedEmployeeId = null; // Lưu mã nhân viên đang được chọn trên bảng
-
-// Lấy danh sách nhân viên từ localStorage
-function getEmployees() {
-    const data = localStorage.getItem(STORAGE_KEY);
-    if (!data) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultEmployees));
-        return defaultEmployees;
-    }
-    return JSON.parse(data);
+function escapeHTML(value) {
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
 }
 
-// Lưu danh sách nhân viên vào localStorage
-function saveEmployees(list) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+async function apiRequest(path = "", options = {}) {
+    const response = await fetch(`${API_URL}${path}`, options);
+    if (response.status === 204) return null;
+
+    const body = await response.json();
+    if (!response.ok) {
+        throw new Error(body.detail || body.title || `Lỗi máy chủ (${response.status})`);
+    }
+
+    return body;
 }
 
-// 1. Load màn hình: Hiển thị danh sách nhân viên lên bảng
-function renderTable(employees) {
-    const tbody = document.getElementById("employeeTableBody");
+async function loadEmployees() {
+    return apiRequest();
+}
+
+function showApiError(error) {
+    const message = error instanceof Error ? error.message : "Không thể kết nối máy chủ.";
+    console.error("Yêu cầu API thất bại:", error);
+    alert(message);
+}
+
+function renderTable(visibleEmployees) {
+    const tbody = document.getElementById("tableBody");
     tbody.innerHTML = "";
 
-    if (employees.length === 0) {
+    if (visibleEmployees.length === 0) {
         tbody.innerHTML = `<tr><td colspan="8">Không có dữ liệu nhân viên</td></tr>`;
         return;
     }
 
-    employees.forEach((emp, index) => {
-        const tr = document.createElement("tr");
-        if (emp.id === selectedEmployeeId) {
-            tr.classList.add("selected-row");
+    visibleEmployees.forEach((employee, index) => {
+        const row = document.createElement("tr");
+        if (employee.id === selectedEmployeeId) {
+            row.classList.add("selected-row");
         }
 
-        // Tạo màu badge năm sinh
-        const badgeClass = parseInt(emp.year) >= 1996 ? "badge-orange" : "badge-green";
-
-        tr.innerHTML = `
+        const badgeClass = parseInt(employee.year, 10) >= 1996 ? "badge-orange" : "badge-green";
+        row.innerHTML = `
             <td>${index + 1}</td>
-            <td>${emp.id}</td>
-            <td>${emp.name}</td>
-            <td>${emp.phone}</td>
-            <td>${emp.account}</td>
-            <td>${emp.email}</td>
-            <td><span class="badge-year ${badgeClass}">${emp.year}</span></td>
+            <td>${escapeHTML(employee.id)}</td>
+            <td>${escapeHTML(employee.name)}</td>
+            <td>${escapeHTML(employee.phone)}</td>
+            <td>${escapeHTML(employee.account)}</td>
+            <td>${escapeHTML(employee.email)}</td>
+            <td><span class="badge-year ${badgeClass}">${escapeHTML(employee.year)}</span></td>
             <td>
-                <button type="button" class="btn-delete" title="Xóa nhân viên" data-id="${emp.id}">
+                <button type="button" class="btn-delete" title="Xóa nhân viên" data-id="${escapeHTML(employee.id)}">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <polyline points="3 6 5 6 21 6"></polyline>
                         <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
@@ -84,127 +70,174 @@ function renderTable(employees) {
             </td>
         `;
 
-        // 5. Chọn một dòng trên table -> Đổ dữ liệu lên các textbox
-        tr.addEventListener("click", (e) => {
-            // Nếu click trực tiếp vào nút xóa thì xử lý ở sự kiện nút xóa
-            if (e.target.closest(".btn-delete")) return;
+        row.addEventListener("click", event => {
+            if (event.target.closest(".btn-delete")) return;
+            if (isAddingEmployee) cancelAddingEmployee();
 
-            selectedEmployeeId = emp.id;
-            fillForm(emp);
-            renderTable(employees); // Cập nhật highlight dòng đang chọn
+            selectedEmployeeId = employee.id;
+            fillForm(employee);
+            renderTable(visibleEmployees);
         });
 
-        // 4. Nhấn vào hình ảnh xóa nhân viên
-        const deleteBtn = tr.querySelector(".btn-delete");
-        deleteBtn.addEventListener("click", (e) => {
-            e.stopPropagation(); // Ngăn sự kiện click lan ra thẻ tr
-
-            // Kiểm tra điều kiện theo đúng yêu cầu đề bài
-            if (!selectedEmployeeId || selectedEmployeeId !== emp.id) {
+        row.querySelector(".btn-delete").addEventListener("click", async event => {
+            event.stopPropagation();
+            if (!selectedEmployeeId || selectedEmployeeId !== employee.id) {
                 alert("Bạn vui lòng chọn nhân viên cần xoá");
                 return;
             }
 
-            // Thực hiện xóa nhân viên khỏi localStorage và load lại danh sách mới
-            let currentList = getEmployees();
-            currentList = currentList.filter(item => item.id !== emp.id);
-            saveEmployees(currentList);
-
-            selectedEmployeeId = null;
-            clearForm();
-            renderTable(currentList);
+            try {
+                await apiRequest(`/${encodeURIComponent(employee.id)}`, { method: "DELETE" });
+                employees = employees.filter(item => item.id !== employee.id);
+                selectedEmployeeId = null;
+                clearForm();
+                renderTable(employees);
+            } catch (error) {
+                showApiError(error);
+            }
         });
 
-        tbody.appendChild(tr);
+        tbody.appendChild(row);
     });
 }
 
-// Đổ dữ liệu nhân viên lên form phía trên
-function fillForm(emp) {
-    document.getElementById("empId").value = emp.id;
-    document.getElementById("empName").value = emp.name;
-    document.getElementById("empPhone").value = emp.phone;
-    document.getElementById("empAccount").value = emp.account;
-    document.getElementById("empEmail").value = emp.email;
-    document.getElementById("empYear").value = emp.year;
+function fillForm(employee) {
+    document.getElementById("maNV").value = employee.id;
+    document.getElementById("hoTen").value = employee.name;
+    document.getElementById("soDienThoai").value = employee.phone;
+    document.getElementById("taiKhoan").value = employee.account;
+    document.getElementById("email").value = employee.email;
+    document.getElementById("namSinh").value = employee.year;
 }
 
-// Làm trống form phía trên
 function clearForm() {
-    document.getElementById("empId").value = "";
-    document.getElementById("empName").value = "";
-    document.getElementById("empPhone").value = "";
-    document.getElementById("empAccount").value = "";
-    document.getElementById("empEmail").value = "";
-    document.getElementById("empYear").value = "";
+    document.getElementById("maNV").value = "";
+    document.getElementById("hoTen").value = "";
+    document.getElementById("soDienThoai").value = "";
+    document.getElementById("taiKhoan").value = "";
+    document.getElementById("email").value = "";
+    document.getElementById("namSinh").value = "";
 }
 
-// 2. Nhấn button "Tìm kiếm"
-document.getElementById("btnSearch").addEventListener("click", () => {
-    const keyword = document.getElementById("searchId").value.trim();
+function setAddingMode(enabled) {
+    isAddingEmployee = enabled;
+    document.getElementById("maNV").disabled = !enabled;
+    document.getElementById("btnSaveNew").hidden = !enabled;
+    document.getElementById("btnCancelNew").hidden = !enabled;
+    document.getElementById("btnAdd").disabled = enabled;
+    document.getElementById("btnEdit").disabled = enabled;
+}
 
+function cancelAddingEmployee() {
+    setAddingMode(false);
+    selectedEmployeeId = null;
+    clearForm();
+}
+
+function readForm() {
+    return {
+        id: document.getElementById("maNV").value.trim(),
+        name: document.getElementById("hoTen").value.trim(),
+        phone: document.getElementById("soDienThoai").value.trim(),
+        account: document.getElementById("taiKhoan").value.trim(),
+        email: document.getElementById("email").value.trim(),
+        year: document.getElementById("namSinh").value.trim()
+    };
+}
+
+function validateEmployee(employee) {
+    if (!employee.id || !employee.name || !employee.phone ||
+        !employee.account || !employee.email || !employee.year) {
+        alert("Vui lòng nhập đầy đủ thông tin");
+        return false;
+    }
+    if (!/^\d{10,}$/.test(employee.phone)) {
+        alert("Số điện thoại phải có ít nhất 10 chữ số");
+        return false;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(employee.email)) {
+        alert("Email không đúng định dạng");
+        return false;
+    }
+    return true;
+}
+
+document.getElementById("btnSearch").addEventListener("click", () => {
+    const keyword = document.getElementById("inputSearch").value.trim().toLowerCase();
     if (!keyword) {
-        alert("Bạn cần nhập mã nhân viên");
-        renderTable(getEmployees());
+        renderTable(employees);
         return;
     }
 
-    const allEmployees = getEmployees();
-    const filtered = allEmployees.filter(emp => 
-        emp.id.toLowerCase().includes(keyword.toLowerCase())
-    );
-    renderTable(filtered);
+    renderTable(employees.filter(employee =>
+        employee.id.toLowerCase().includes(keyword)
+    ));
 });
 
-// 3. Nhấn button "Thêm mới nhân viên" -> Chuyển sang trang add.html
-document.getElementById("btnGoToAdd").addEventListener("click", () => {
-    window.location.href = "add.html";
+document.getElementById("btnAdd").addEventListener("click", () => {
+    selectedEmployeeId = null;
+    clearForm();
+    setAddingMode(true);
 });
 
-// 6. Nhấn button "Sửa thông tin"
-document.getElementById("btnUpdate").addEventListener("click", () => {
-    const id = document.getElementById("empId").value.trim();
-    if (!id) {
+document.getElementById("btnSaveNew").addEventListener("click", async () => {
+    const employee = readForm();
+    if (!validateEmployee(employee)) return;
+
+    try {
+        const created = await apiRequest("", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(employee)
+        });
+        employees.push(created);
+        setAddingMode(false);
+        clearForm();
+        renderTable(employees);
+        alert("Đã thêm nhân viên và lưu thành công.");
+    } catch (error) {
+        showApiError(error);
+    }
+});
+
+document.getElementById("btnCancelNew").addEventListener("click", () => {
+    cancelAddingEmployee();
+});
+
+document.getElementById("btnEdit").addEventListener("click", async () => {
+    const employee = readForm();
+    if (!selectedEmployeeId) {
         alert("Vui lòng chọn một nhân viên trên bảng để sửa thông tin!");
         return;
     }
+    if (!validateEmployee(employee)) return;
 
-    const name = document.getElementById("empName").value.trim();
-    const phone = document.getElementById("empPhone").value.trim();
-    const account = document.getElementById("empAccount").value.trim();
-    const email = document.getElementById("empEmail").value.trim();
-    const year = document.getElementById("empYear").value.trim();
+    const index = employees.findIndex(item => item.id === selectedEmployeeId);
+    if (index === -1) return;
 
-    // Kiểm tra hợp lệ cơ bản khi cập nhật
-    if (!name || !phone || !account || !email || !year) {
-        alert("Vui lòng nhập đầy đủ thông tin");
-        return;
-    }
-    if (phone.length < 10 || isNaN(phone)) {
-        alert("Số điện thoại phải là số và có độ dài lớn hơn hoặc bằng 10");
-        return;
-    }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-        alert("Email không đúng định dạng");
-        return;
-    }
-
-    // Cập nhật dữ liệu vào localStorage
-    const employees = getEmployees();
-    const index = employees.findIndex(emp => emp.id === id);
-
-    if (index !== -1) {
-        employees[index] = { id, name, phone, account, email, year };
-        saveEmployees(employees);
-        alert("Cập nhật thông tin nhân viên thành công!");
+    const { id, ...updatedFields } = employee;
+    try {
+        employees[index] = await apiRequest(`/${encodeURIComponent(id)}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(updatedFields)
+        });
         selectedEmployeeId = null;
         clearForm();
         renderTable(employees);
+        alert("Đã cập nhật và lưu thành công.");
+    } catch (error) {
+        showApiError(error);
     }
 });
 
-// Khởi chạy khi tải xong trang
-window.addEventListener("DOMContentLoaded", () => {
-    renderTable(getEmployees());
+window.addEventListener("DOMContentLoaded", async () => {
+    const tbody = document.getElementById("tableBody");
+    try {
+        employees = await loadEmployees();
+        renderTable(employees);
+    } catch (error) {
+        console.error("Không thể tải danh sách nhân viên:", error);
+        tbody.innerHTML = `<tr><td colspan="8">Không kết nối được API. Hãy chạy backend bằng dotnet run trong thư mục api.</td></tr>`;
+    }
 });

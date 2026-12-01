@@ -1,61 +1,131 @@
-const STORAGE_KEY = "EMPLOYEES_DATA";
+const STORAGE_KEY = "employees";
+const CSV_URL = "datas/data.csv";
 
-// Lấy danh sách nhân viên hiện có từ localStorage
-function getEmployees() {
-    const data = localStorage.getItem(STORAGE_KEY);
-    return data ? JSON.parse(data) : [];
+const fMaNV = document.getElementById("maNV");
+const fHoTen = document.getElementById("hoTen");
+const fSdt = document.getElementById("soDienThoai");
+const fTk = document.getElementById("taiKhoan");
+const fEmail = document.getElementById("email");
+const fNam = document.getElementById("namSinh");
+
+const btnSave = document.getElementById("btnSave");
+const btnCancel = document.getElementById("btnCancel");
+
+// Chuyển CSV thành mảng (dùng khi localStorage còn trống)
+function parseCSV(text) {
+    const lines = text
+        .replace(/^\uFEFF/, "")
+        .split(/\r?\n/)
+        .filter(line => line.trim() !== "");
+
+    if (lines.length < 2) return [];
+
+    const header = lines[0];
+    let delimiter = ",";
+    if (header.includes("\t")) delimiter = "\t";
+    else if (header.includes(";")) delimiter = ";";
+
+    return lines.slice(1).map(line => {
+        const c = line.split(delimiter).map(item => item.trim());
+        return {
+            maNV: c[0],
+            hoTen: c[1],
+            soDienThoai: c[2],
+            taiKhoan: c[3],
+            email: c[4],
+            namSinh: c[5]
+        };
+    });
 }
 
-// 1. Nhấn button "Lưu thông tin"
-document.getElementById("addEmployeeForm").addEventListener("submit", (e) => {
-    e.preventDefault();
+// Lấy danh sách hiện có (để kiểm tra trùng mã)
+// Trả về null nếu không đọc được dữ liệu
+async function getEmployees() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) return JSON.parse(saved);
 
-    const id = document.getElementById("newEmpId").value.trim();
-    const name = document.getElementById("newEmpName").value.trim();
-    const phone = document.getElementById("newEmpPhone").value.trim();
-    const account = document.getElementById("newEmpAccount").value.trim();
-    const email = document.getElementById("newEmpEmail").value.trim();
-    const year = document.getElementById("newEmpYear").value.trim();
+    try {
+        const res = await fetch(CSV_URL);
+        if (!res.ok) throw new Error("Không đọc được file CSV");
+        const list = parseCSV(await res.text());
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        return list;
+    } catch (err) {
+        console.error(err);
+        return null;
+    }
+}
 
-    // Điều kiện 1: Bắt buộc nhập tất cả thông tin
-    if (!id || !name || !phone || !account || !email || !year) {
+function isValidEmail(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function clearForm() {
+    [fMaNV, fHoTen, fSdt, fTk, fEmail, fNam].forEach(input => (input.value = ""));
+    fMaNV.focus();
+}
+
+// Lưu thông tin
+btnSave.addEventListener("click", async () => {
+    const maNV = fMaNV.value.trim();
+    const hoTen = fHoTen.value.trim();
+    const sdt = fSdt.value.trim();
+    const tk = fTk.value.trim();
+    const email = fEmail.value.trim();
+    const nam = fNam.value.trim();
+
+    // 1. Bắt buộc nhập đủ
+    if (!maNV || !hoTen || !sdt || !tk || !email || !nam) {
         alert("Vui lòng nhập đầy đủ thông tin");
         return;
     }
 
-    // Điều kiện 2: Kiểm tra số điện thoại có độ dài lớn hơn hoặc bằng 10
-    if (phone.length < 10 || !/^\d+$/.test(phone)) {
-        alert("Số điện thoại phải có độ dài lớn hơn hoặc bằng 10 chữ số");
+    // 2. Số điện thoại >= 10 ký tự
+    if (sdt.length < 10) {
+        alert("Số điện thoại phải có ít nhất 10 ký tự");
+        fSdt.focus();
         return;
     }
 
-    // Điều kiện 3: Email đúng định dạng
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    // 3. Email đúng định dạng
+    if (!isValidEmail(email)) {
         alert("Email không đúng định dạng");
+        fEmail.focus();
         return;
     }
 
-    // Điều kiện 4: Mã nhân viên không được trùng nhau
-    const employees = getEmployees();
-    const isDuplicate = employees.some(emp => emp.id.toLowerCase() === id.toLowerCase());
+    // 4. Mã nhân viên không được trùng
+    const employees = await getEmployees();
+    if (employees === null) {
+        alert("Chưa có dữ liệu nhân viên. Hãy mở index.html và chọn file data.csv trước, hoặc mở project bằng Live Server.");
+        return;
+    }
+
+    const isDuplicate = employees.some(
+        e => String(e.maNV).toLowerCase() === maNV.toLowerCase()
+    );
     if (isDuplicate) {
-        alert("Mã nhân viên đã tồn tại, vui lòng nhập mã khác!");
+        alert("Mã nhân viên đã tồn tại");
+        fMaNV.focus();
         return;
     }
 
-    // Lưu nhân viên mới vào localStorage
-    const newEmployee = { id, name, phone, account, email, year };
-    employees.push(newEmployee);
+    // 5. Lưu thành công -> lưu localStorage, reset các ô input
+    employees.push({
+        maNV,
+        hoTen,
+        soDienThoai: sdt,
+        taiKhoan: tk,
+        email,
+        namSinh: nam
+    });
     localStorage.setItem(STORAGE_KEY, JSON.stringify(employees));
 
-    alert("Thêm mới nhân viên thành công!");
-
-    // Xóa các giá trị vừa nhập, trả về rỗng như ban đầu
-    document.getElementById("addEmployeeForm").reset();
+    alert("Lưu thông tin thành công");
+    clearForm();
 });
 
-// 2. Nhấn button "Huỷ" -> Chuyển về trang Danh sách nhân viên
-document.getElementById("btnCancel").addEventListener("click", () => {
+// Huỷ -> quay lại trang danh sách
+btnCancel.addEventListener("click", () => {
     window.location.href = "index.html";
 });
