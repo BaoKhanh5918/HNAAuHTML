@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mảng trong JavaScript - Bản cho người mới học</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+        }
+
+        input {
+            padding: 5px;
+            margin-right: 5px;
+        }
+
+        button {
+            padding: 5px 12px;
+            cursor: pointer;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        th,
+        td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            text-align: left;
+        }
+
+        th {
+            background: #f2f2f2;
+        }
+
+        #message {
+            font-weight: bold;
+            min-height: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Quản lý nhân viên</h1>
+
+    <!-- PHẦN 1: Thêm nhân viên -->
+    <h3>1. Thêm nhân viên</h3>
+    <input type="text" id="inputId" placeholder="Mã NV (vd: NV003)">
+    <input type="text" id="inputName" placeholder="Họ tên">
+    <input type="text" id="inputPhone" placeholder="Số điện thoại">
+    <button type="button" id="btnAdd">Thêm</button>
+    <p id="message"></p>
+
+    <!-- PHẦN 2: Tìm kiếm -->
+    <h3>2. Tìm kiếm theo mã</h3>
+    <input type="text" id="searchId" placeholder="Nhập mã cần tìm">
+    <button type="button" id="btnSearch">Tìm</button>
+    <button type="button" id="btnShowAll">Hiện tất cả</button>
+
+    <!-- PHẦN 3: Bảng danh sách -->
+    <h3>3. Danh sách nhân viên</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>STT</th>
+                <th>Mã NV</th>
+                <th>Họ tên</th>
+                <th>SĐT</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+        <tbody id="employeeTableBody"></tbody>
+    </table>
+
+    <script>
+        "use strict";
+
+        // ============================================================
+        // BƯỚC 1: Tạo mảng. Mỗi nhân viên là 1 object, nằm trong dấu [ ]
+        // ============================================================
+        const employees = [
+            { id: "NV001", name: "Trần Văn A", phone: "0901234567" },
+            { id: "NV002", name: "Nguyễn Thị B", phone: "0912345678" }
+        ];
+
+        // Truy xuất phần tử theo chỉ số (chỉ số đầu tiên là 0, không phải 1)
+        console.log("Nhân viên đầu tiên:", employees[0].name);
+        console.log("Nhân viên thứ hai:", employees[1].name);
+        console.log("Số lượng nhân viên:", employees.length);
+
+
+        // ============================================================
+        // BƯỚC 2: Duyệt mảng bằng vòng for rồi hiển thị ra bảng
+        // ============================================================
+        function showTable(list) {
+            const tableBody = document.getElementById("employeeTableBody");
+
+            // Chuỗi rỗng để nối dần từng dòng <tr> vào
+            let rowsHtml = "";
+
+            // i chạy từ 0 đến list.length - 1
+            for (let i = 0; i < list.length; i++) {
+                const emp = list[i]; // lấy nhân viên thứ i
+
+                rowsHtml += `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${emp.id}</td>
+                        <td>${emp.name}</td>
+                        <td>${emp.phone}</td>
+                        <td><button type="button" onclick="deleteEmployee('${emp.id}')">Xóa</button></td>
+                    </tr>
+                `;
+            }
+
+            // Nếu mảng rỗng thì báo cho người dùng biết
+            if (list.length === 0) {
+                rowsHtml = `<tr><td colspan="5">Không có nhân viên nào</td></tr>`;
+            }
+
+            tableBody.innerHTML = rowsHtml;
+        }
+
+        // Chạy lần đầu để hiện 2 nhân viên có sẵn
+        showTable(employees);
+
+
+        // ============================================================
+        // BƯỚC 3: Tìm kiếm bằng filter()
+        // filter() tạo ra MẢNG MỚI chỉ chứa phần tử thỏa điều kiện
+        // ============================================================
+        const btnSearch = document.getElementById("btnSearch");
+        const btnShowAll = document.getElementById("btnShowAll");
+        const searchIdInput = document.getElementById("searchId");
+
+        btnSearch.addEventListener("click", function () {
+            // trim() bỏ khoảng trắng thừa, toLowerCase() đổi thành chữ thường
+            const keyword = searchIdInput.value.trim().toLowerCase();
+
+            // Ô trống thì hiện lại tất cả
+            if (keyword === "") {
+                showTable(employees);
+                return;
+            }
+
+            const foundList = employees.filter(function (emp) {
+                // includes() kiểm tra mã có chứa từ khóa không
+                return emp.id.toLowerCase().includes(keyword);
+            });
+
+            showTable(foundList);
+            console.log("Số nhân viên tìm thấy:", foundList.length);
+        });
+
+        btnShowAll.addEventListener("click", function () {
+            searchIdInput.value = "";
+            showTable(employees);
+        });
+
+
+        // ============================================================
+        // BƯỚC 4: Thêm nhân viên
+        //   - some(): kiểm tra mã đã có chưa (trả về true hoặc false)
+        //   - push(): thêm vào cuối mảng
+        // ============================================================
+        const btnAdd = document.getElementById("btnAdd");
+        const message = document.getElementById("message");
+
+        btnAdd.addEventListener("click", function () {
+            const id = document.getElementById("inputId").value.trim();
+            const name = document.getElementById("inputName").value.trim();
+            const phone = document.getElementById("inputPhone").value.trim();
+
+            // 1) Kiểm tra có bỏ trống không
+            if (id === "" || name === "") {
+                message.textContent = "Vui lòng nhập mã và họ tên!";
+                message.style.color = "red";
+                return; // dừng tại đây, không chạy tiếp
+            }
+
+            // 2) Kiểm tra trùng mã bằng some()
+            const isDuplicate = employees.some(function (emp) {
+                return emp.id.toLowerCase() === id.toLowerCase();
+            });
+
+            if (isDuplicate) {
+                message.textContent = "Mã " + id + " đã tồn tại!";
+                message.style.color = "red";
+                return;
+            }
+
+            // 3) Thêm vào cuối mảng bằng push()
+            employees.push({ id: id, name: name, phone: phone });
+
+            // 4) Hiện lại bảng và xóa chữ trong các ô nhập
+            showTable(employees);
+            document.getElementById("inputId").value = "";
+            document.getElementById("inputName").value = "";
+            document.getElementById("inputPhone").value = "";
+
+            message.textContent = "Đã thêm " + name + ". Tổng: " + employees.length + " nhân viên";
+            message.style.color = "green";
+        });
+
+
+        // ============================================================
+        // BƯỚC 5: Xóa nhân viên bằng splice()
+        //   findIndex(): tìm vị trí của nhân viên trong mảng
+        //   splice(vị trí, 1): xóa 1 phần tử tại vị trí đó
+        // ============================================================
+        function deleteEmployee(id) {
+            const position = employees.findIndex(function (emp) {
+                return emp.id === id;
+            });
+
+            // findIndex trả về -1 nếu không tìm thấy
+            if (position === -1) return;
+
+            employees.splice(position, 1);
+
+            searchIdInput.value = "";
+            showTable(employees);
+
+            message.textContent = "Đã xóa " + id + ". Còn lại: " + employees.length + " nhân viên";
+            message.style.color = "green";
+        }
+    </script>
+</body>
+
+</html>
