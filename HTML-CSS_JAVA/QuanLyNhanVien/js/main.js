@@ -1,5 +1,5 @@
 // =====================================================================
-// PHẦN 1: ĐỌC / GHI DỮ LIỆU NHÂN VIÊN TRỰC TIẾP VÀO FILE CSV (datas/data.csv)
+// PHẦN 1: ĐỌC / GHI DỮ LIỆU NHÂN VIÊN TRỰC TIẾP VÀO FILE CSV
 // Dùng File System Access API (chỉ có trên Chrome/Edge): trình duyệt chỉ được
 // đọc/ghi file sau khi người dùng tự chọn file và bấm cho phép.
 // Phần này được dùng chung cho cả index.html và add.html.
@@ -14,8 +14,11 @@ const CsvStore = (() => {
         { key: "email", header: "empEmail" },
         { key: "year", header: "empYear" }
     ];
-    const DELIMITER = "\t"; // Giữ đúng định dạng file hiện tại (các cột cách nhau bằng Tab)
+    const DELIMITER = ",";
     const BOM = String.fromCharCode(0xFEFF); // Giúp Excel nhận đúng tiếng Việt khi mở file UTF-8
+
+    // Các đường dẫn thử lần lượt khi đọc file CSV mặc định (chưa kết nối)
+    const DEFAULT_CSV_PATHS = ["datas/data.csv", "data.csv"];
 
     // IndexedDB dùng để nhớ file đã chọn, lần sau mở trang không phải chọn lại
     const DB_NAME = "QuanLyNhanVien";
@@ -46,9 +49,17 @@ const CsvStore = (() => {
         return "showOpenFilePicker" in window;
     }
 
+    async function forgetHandle() {
+        fileHandle = null;
+        await runDb("readwrite", store => store.delete(HANDLE_KEY));
+    }
+
     async function getSavedHandle() {
         if (!fileHandle && isSupported()) {
             fileHandle = (await runDb("readonly", store => store.get(HANDLE_KEY))) || null;
+        }
+        if (fileHandle && !fileHandle.name.toLowerCase().endsWith(".csv")) {
+            await forgetHandle();
         }
         return fileHandle;
     }
@@ -79,9 +90,13 @@ const CsvStore = (() => {
             });
         }
 
+        if (!handle.name.toLowerCase().endsWith(".csv")) {
+            await forgetHandle();
+            throw new Error(`Bạn đã chọn "${handle.name}". Vui lòng chọn file data.csv, không chọn file Excel .xlsx.`);
+        }
+
         if ((await handle.requestPermission({ mode: "readwrite" })) !== "granted") {
-            fileHandle = null;
-            await runDb("readwrite", store => store.delete(HANDLE_KEY));
+            await forgetHandle();
             throw new Error("Bạn chưa cấp quyền đọc/ghi file CSV");
         }
 
@@ -152,9 +167,12 @@ const CsvStore = (() => {
         if (rows.length === 0) return [];
 
         const [header, ...dataRows] = rows;
+        const normalizedHeader = header.map(name =>
+            name.replace(/^\uFEFF/, "").trim().toLowerCase()
+        );
         // Tìm vị trí cột theo tên; nếu file không có tên cột đó thì lấy theo thứ tự
         const positions = COLUMNS.map((col, i) => {
-            const index = header.findIndex(name => name.trim() === col.header);
+            const index = normalizedHeader.findIndex(name => name === col.header.toLowerCase());
             return index === -1 ? i : index;
         });
 
@@ -169,7 +187,7 @@ const CsvStore = (() => {
 
     function escapeCell(value) {
         const text = String(value ?? "");
-        return /[\t"\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+        return /[,;"\t\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
     }
 
     function toCsv(employees) {
@@ -181,11 +199,26 @@ const CsvStore = (() => {
         return BOM + lines.join("\r\n") + "\r\n";
     }
 
-    // Đọc danh sách nhân viên từ file CSV
+    // Đọc danh sách nhân viên từ file CSV đã kết nối
     async function readEmployees() {
         const handle = await ensureHandle();
         const file = await handle.getFile();
         return parseEmployees(decode(await file.arrayBuffer()));
+    }
+
+    // Đọc file CSV nằm cùng project (khi chưa kết nối), thử lần lượt các đường dẫn
+    async function readDefaultEmployees() {
+        for (const path of DEFAULT_CSV_PATHS) {
+            try {
+                const response = await fetch(path, { cache: "no-store" });
+                if (response.ok) {
+                    return parseEmployees(decode(await response.arrayBuffer()));
+                }
+            } catch {
+                // thử đường dẫn tiếp theo
+            }
+        }
+        throw new Error("Không đọc được file data.csv");
     }
 
     // Ghi đè toàn bộ danh sách nhân viên vào file CSV
@@ -206,30 +239,130 @@ const CsvStore = (() => {
         alert("Lỗi đọc/ghi file CSV: " + err.message);
     }
 
-    return { isSupported, hasPermission, getFileName, connect, readEmployees, writeEmployees, handleError };
+    return { isSupported, hasPermission, getFileName, connect, readEmployees, readDefaultEmployees, writeEmployees, handleError };
 })();
 
-// Lấy danh sách nhân viên từ file CSV (datas/data.csv)
+// =====================================================================
+// PHẦN 2: API (tuỳ chọn) - nếu API tại localhost:5101 đang chạy thì ưu tiên dùng
+// =====================================================================
+const API_BASE_URL = "http://localhost:5101";
+
+async function readApiEmployees() {
+    const response = await fetch(`${API_BASE_URL}/api/employees`, { cache: "no-store" });
+    if (!response.ok) {
+        throw new Error(`API nhân viên trả về mã lỗi ${response.status}`);
+    }
+    return response.json();
+}
+
+async function tryApi() {
+    try {
+        await readApiEmployees();
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+// Lấy danh sách nhân viên từ API; nếu API chưa chạy thì đọc file CSV
 async function getEmployees() {
+    if (await tryApi()) {
+        return readApiEmployees();
+    }
+    if (!(await CsvStore.hasPermission())) {
+        return CsvStore.readDefaultEmployees();
+    }
     return CsvStore.readEmployees();
 }
 
-// Lưu danh sách nhân viên vào file CSV (datas/data.csv)
+// Đồng bộ thay đổi sang API; nếu API chưa chạy thì ghi trực tiếp vào CSV
 async function saveEmployees(list) {
-    await CsvStore.writeEmployees(list);
+    if (!(await tryApi())) {
+        await CsvStore.writeEmployees(list);
+        return;
+    }
+
+    const current = await readApiEmployees();
+    const currentIds = new Set(current.map(emp => emp.id));
+    const nextIds = new Set(list.map(emp => emp.id));
+
+    for (const emp of list) {
+        const payload = {
+            id: emp.id,
+            name: emp.name,
+            phone: emp.phone,
+            account: emp.account,
+            email: emp.email,
+            year: emp.year
+        };
+
+        if (currentIds.has(emp.id)) {
+            const response = await fetch(`${API_BASE_URL}/api/employees/${encodeURIComponent(emp.id)}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    name: payload.name,
+                    phone: payload.phone,
+                    account: payload.account,
+                    email: payload.email,
+                    year: payload.year
+                })
+            });
+            if (!response.ok) throw new Error(`Không sửa được nhân viên ${emp.id}`);
+        } else {
+            const response = await fetch(`${API_BASE_URL}/api/employees`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            if (!response.ok) throw new Error(`Không thêm được nhân viên ${emp.id}`);
+        }
+    }
+
+    for (const emp of current) {
+        if (!nextIds.has(emp.id)) {
+            const response = await fetch(`${API_BASE_URL}/api/employees/${encodeURIComponent(emp.id)}`, {
+                method: "DELETE"
+            });
+            if (!response.ok) throw new Error(`Không xoá được nhân viên ${emp.id}`);
+        }
+    }
 }
 
 // =====================================================================
-// PHẦN 2: TRANG DANH SÁCH NHÂN VIÊN (index.html)
+// PHẦN 3: TRANG DANH SÁCH NHÂN VIÊN (index.html)
 // =====================================================================
 let selectedEmployeeId = null; // Lưu mã nhân viên đang được chọn trên bảng
 
-// Đọc file CSV và hiển thị lên bảng
+// Chống chèn HTML khi hiển thị dữ liệu
+function escapeHtml(value) {
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+// Bật / tắt chế độ sửa: khoá các ô và ẩn/hiện nút Lưu, Huỷ
+function setEditMode(on) {
+    ["empName", "empPhone", "empAccount", "empEmail", "empYear"].forEach(id => {
+        document.getElementById(id).readOnly = !on;
+    });
+    document.getElementById("btnUpdate").classList.toggle("hidden", on);
+    document.getElementById("btnSave").classList.toggle("hidden", !on);
+    document.getElementById("btnCancelEdit").classList.toggle("hidden", !on);
+}
+
+// Đọc dữ liệu và hiển thị lên bảng
 async function loadData() {
     try {
         renderTable(await getEmployees());
     } catch (err) {
-        CsvStore.handleError(err);
+        if (!(await CsvStore.hasPermission())) {
+            renderTable([], "Chưa kết nối file CSV");
+        } else {
+            CsvStore.handleError(err);
+        }
     }
     await updateCsvStatus();
 }
@@ -237,12 +370,14 @@ async function loadData() {
 // Hiển thị trạng thái kết nối file CSV
 async function updateCsvStatus() {
     const status = document.getElementById("csvStatus");
-    if (!CsvStore.isSupported()) {
+    if (await tryApi()) {
+        status.textContent = "Đang kết nối API nhân viên tại " + API_BASE_URL;
+    } else if (!CsvStore.isSupported()) {
         status.textContent = "Trình duyệt không hỗ trợ đọc/ghi file. Vui lòng dùng Chrome hoặc Edge.";
     } else if (await CsvStore.hasPermission()) {
         status.textContent = `Đang dùng file: ${await CsvStore.getFileName()}`;
     } else {
-        status.textContent = "Chưa kết nối. Bấm \"Kết nối file CSV\" và chọn file datas/data.csv";
+        status.textContent = "Chưa kết nối. Bấm \"Kết nối file CSV\" và chọn file data.csv";
     }
 }
 
@@ -252,7 +387,7 @@ function renderTable(employees, emptyMessage = "Không có dữ liệu nhân vi�
     tbody.innerHTML = "";
 
     if (employees.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8">${emptyMessage}</td></tr>`;
+        tbody.innerHTML = `<tr class="empty-row"><td colspan="8">${escapeHtml(emptyMessage)}</td></tr>`;
         return;
     }
 
@@ -262,19 +397,18 @@ function renderTable(employees, emptyMessage = "Không có dữ liệu nhân vi�
             tr.classList.add("selected-row");
         }
 
-        // Tạo màu badge năm sinh
-        const badgeClass = parseInt(emp.year) >= 1996 ? "badge-orange" : "badge-green";
+        const badgeClass = Number(emp.year) >= 1996 ? "badge-orange" : "badge-green";
 
         tr.innerHTML = `
             <td>${index + 1}</td>
-            <td>${emp.id}</td>
-            <td>${emp.name}</td>
-            <td>${emp.phone}</td>
-            <td>${emp.account}</td>
-            <td>${emp.email}</td>
-            <td><span class="badge-year ${badgeClass}">${emp.year}</span></td>
+            <td>${escapeHtml(emp.id)}</td>
+            <td>${escapeHtml(emp.name)}</td>
+            <td>${escapeHtml(emp.phone)}</td>
+            <td>${escapeHtml(emp.account)}</td>
+            <td>${escapeHtml(emp.email)}</td>
+            <td><span class="badge-year ${badgeClass}">${escapeHtml(emp.year)}</span></td>
             <td>
-                <button type="button" class="btn-delete" title="Xóa nhân viên" data-id="${emp.id}">
+                <button type="button" class="btn-delete" title="Xóa nhân viên">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <polyline points="3 6 5 6 21 6"></polyline>
                         <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
@@ -291,29 +425,28 @@ function renderTable(employees, emptyMessage = "Không có dữ liệu nhân vi�
             if (e.target.closest(".btn-delete")) return;
 
             selectedEmployeeId = emp.id;
+            setEditMode(false);      // chọn dòng khác thì thoát chế độ sửa
             fillForm(emp);
-            renderTable(employees); // Cập nhật highlight dòng đang chọn
+            renderTable(employees);  // Cập nhật highlight dòng đang chọn
         });
 
-        // 4. Nhấn vào hình ảnh xóa nhân viên
+        // 4. Nhấn vào hình ảnh xóa nhân viên -> xoá luôn, có hỏi xác nhận
         const deleteBtn = tr.querySelector(".btn-delete");
         deleteBtn.addEventListener("click", async (e) => {
             e.stopPropagation(); // Ngăn sự kiện click lan ra thẻ tr
 
-            // Kiểm tra điều kiện theo đúng yêu cầu đề bài
-            if (!selectedEmployeeId || selectedEmployeeId !== emp.id) {
-                alert("Bạn vui lòng chọn nhân viên cần xoá");
-                return;
-            }
+            if (!confirm(`Bạn có chắc muốn xoá nhân viên ${emp.id}?`)) return;
 
-            // Thực hiện xóa nhân viên khỏi file CSV và load lại danh sách mới
             try {
                 let currentList = await getEmployees();
                 currentList = currentList.filter(item => item.id !== emp.id);
                 await saveEmployees(currentList);
 
-                selectedEmployeeId = null;
-                clearForm();
+                // Chỉ làm trống form khi dòng bị xoá chính là dòng đang chọn
+                if (selectedEmployeeId === emp.id) {
+                    selectedEmployeeId = null;
+                    clearForm();
+                }
                 renderTable(currentList);
             } catch (err) {
                 CsvStore.handleError(err);
@@ -342,6 +475,7 @@ function clearForm() {
     document.getElementById("empAccount").value = "";
     document.getElementById("empEmail").value = "";
     document.getElementById("empYear").value = "";
+    setEditMode(false);
 }
 
 // Gắn sự kiện cho các nút trên trang danh sách
@@ -372,7 +506,7 @@ function initListPage() {
 
             const allEmployees = await getEmployees();
             const filtered = allEmployees.filter(emp =>
-                emp.id.toLowerCase().includes(keyword.toLowerCase())
+                String(emp.id).toLowerCase().includes(keyword.toLowerCase())
             );
             renderTable(filtered);
         } catch (err) {
@@ -385,14 +519,20 @@ function initListPage() {
         window.location.href = "add.html";
     });
 
-    // 6. Nhấn button "Sửa thông tin"
-    document.getElementById("btnUpdate").addEventListener("click", async () => {
+    // 6. Nhấn button "Sửa thông tin": mở khoá các ô để chỉnh sửa
+    document.getElementById("btnUpdate").addEventListener("click", () => {
         const id = document.getElementById("empId").value.trim();
         if (!id) {
             alert("Vui lòng chọn một nhân viên trên bảng để sửa thông tin!");
             return;
         }
+        setEditMode(true);
+        document.getElementById("empName").focus();
+    });
 
+    // 7. Nhấn button "Lưu thông tin": kiểm tra rồi ghi vào file CSV / API
+    document.getElementById("btnSave").addEventListener("click", async () => {
+        const id = document.getElementById("empId").value.trim();
         const name = document.getElementById("empName").value.trim();
         const phone = document.getElementById("empPhone").value.trim();
         const account = document.getElementById("empAccount").value.trim();
@@ -414,7 +554,6 @@ function initListPage() {
             return;
         }
 
-        // Cập nhật dữ liệu vào file CSV
         try {
             const employees = await getEmployees();
             const index = employees.findIndex(emp => emp.id === id);
@@ -422,25 +561,32 @@ function initListPage() {
             if (index !== -1) {
                 employees[index] = { id, name, phone, account, email, year };
                 await saveEmployees(employees);
-                alert("Cập nhật thông tin nhân viên thành công!");
+                alert("Lưu thông tin thành công!");
                 selectedEmployeeId = null;
-                clearForm();
+                clearForm();              // đã gồm setEditMode(false)
                 renderTable(employees);
             }
         } catch (err) {
+            CsvStore.handleError(err);    // lỗi thì vẫn ở chế độ sửa để thử lại
+        }
+    });
+
+    // 8. Nhấn button "Huỷ": bỏ thay đổi, trả lại dữ liệu cũ
+    document.getElementById("btnCancelEdit").addEventListener("click", async () => {
+        try {
+            const emp = (await getEmployees()).find(e => e.id === selectedEmployeeId);
+            if (emp) fillForm(emp);
+        } catch (err) {
             CsvStore.handleError(err);
         }
+        setEditMode(false);
     });
 
     // Khởi chạy khi tải xong trang.
     // Chỉ tự đọc file khi đã được cấp quyền từ trước, nếu chưa thì chờ người dùng bấm "Kết nối file CSV".
     window.addEventListener("DOMContentLoaded", async () => {
-        if (await CsvStore.hasPermission()) {
-            await loadData();
-        } else {
-            renderTable([], "Chưa kết nối file CSV");
-            await updateCsvStatus();
-        }
+        setEditMode(false);               // khoá các ô ngay từ đầu
+        await loadData();
     });
 }
 

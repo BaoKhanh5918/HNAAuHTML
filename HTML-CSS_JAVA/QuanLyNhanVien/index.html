@@ -10,41 +10,51 @@
 
 <body>
     <div class="container">
+        <h2 class="page-title">Quản lý nhân viên</h2>
 
         <div class="toolbar">
-            <label for="inputSearch">Nhập Mã Nhân viên</label>
-            <input type="text" id="inputSearch">
+            <label for="searchId">Nhập Mã Nhân viên</label>
+            <input type="text" id="searchId">
             <button type="button" class="btn" id="btnSearch">Tìm kiếm</button>
-            <button type="button" class="btn" id="btnAdd">Thêm mới nhân viên</button>
-            <button type="button" class="btn" id="btnEdit">Sửa thông tin</button>
-            <button type="button" class="btn" id="btnSaveNew" hidden>Lưu nhân viên</button>
-            <button type="button" class="btn btn-cancel" id="btnCancelNew" hidden>Huỷ</button>
+            <button type="button" class="btn" id="btnGoToAdd">Thêm mới nhân viên</button>
+            <button type="button" class="btn" id="btnUpdate">Sửa thông tin</button>
+
+            <!-- Chỉ hiện khi đang sửa -->
+            <button type="button" class="btn btn-save hidden" id="btnSave">Lưu thông tin</button>
+            <button type="button" class="btn btn-cancel hidden" id="btnCancelEdit">Huỷ</button>
         </div>
+
+        <!-- Nút kết nối CSV nằm dưới thanh nút, trên dòng "Đang dùng file" -->
+        <div class="csv-connect">
+            <button type="button" class="btn" id="btnConnectCsv">Kết nối file CSV</button>
+        </div>
+
+        <p id="csvStatus" class="table-title"></p>
 
         <div class="form-grid">
             <div class="form-group">
-                <label for="maNV">Mã nhân viên</label>
-                <input type="text" id="maNV" disabled>
+                <label for="empId">Mã nhân viên</label>
+                <input type="text" id="empId" disabled>
             </div>
             <div class="form-group">
-                <label for="hoTen">Họ &amp; tên</label>
-                <input type="text" id="hoTen">
+                <label for="empName">Họ &amp; tên</label>
+                <input type="text" id="empName">
             </div>
             <div class="form-group">
-                <label for="soDienThoai">Số điện thoại</label>
-                <input type="text" id="soDienThoai">
+                <label for="empPhone">Số điện thoại</label>
+                <input type="text" id="empPhone">
             </div>
             <div class="form-group">
-                <label for="taiKhoan">Tài khoản</label>
-                <input type="text" id="taiKhoan">
+                <label for="empAccount">Tài khoản</label>
+                <input type="text" id="empAccount">
             </div>
             <div class="form-group">
-                <label for="email">Email</label>
-                <input type="text" id="email">
+                <label for="empEmail">Email</label>
+                <input type="text" id="empEmail">
             </div>
             <div class="form-group">
-                <label for="namSinh">Năm sinh</label>
-                <input type="text" id="namSinh">
+                <label for="empYear">Năm sinh</label>
+                <input type="text" id="empYear">
             </div>
         </div>
 
@@ -55,23 +65,22 @@
                 <thead>
                     <tr>
                         <th>STT</th>
-                        <th class="sortable" data-key="maNV">Mã NV <span>⬍</span></th>
-                        <th class="sortable" data-key="hoTen">Họ &amp; tên <span>⬍</span></th>
-                        <th class="sortable" data-key="soDienThoai">Số điện thoại <span>⬍</span></th>
+                        <th>Mã NV</th>
+                        <th>Họ &amp; tên</th>
+                        <th>Số điện thoại</th>
                         <th>Tài khoản</th>
                         <th>Email</th>
-                        <th class="sortable" data-key="namSinh">Năm sinh <span>⬍</span></th>
+                        <th>Năm sinh</th>
                         <th>Hành động</th>
                     </tr>
                 </thead>
-                <tbody id="tableBody"></tbody>
+                <tbody id="employeeTableBody"></tbody>
             </table>
         </div>
 
     </div>
 
     <script src="js/main.js"></script>
-    <script src="js/demo.baihoc.js"></script>
 </body>
 
 </html>

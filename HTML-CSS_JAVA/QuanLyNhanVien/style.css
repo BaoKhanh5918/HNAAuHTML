@@ -4,12 +4,13 @@
     --teal-dark: #4f9395;
     --primary: #4a4aaf;
     --primary-dark: #37379a;
+    --success: #1c9a3a;
+    --success-dark: #15802f;
     --text: #2b3440;
     --muted: #7b8794;
     --line: #edf0f3;
     --radius-xl: 20px;
     --radius-lg: 14px;
-    --radius-md: 10px;
     --radius-sm: 8px;
 }
 
@@ -28,7 +29,12 @@ body {
     padding: 36px 16px;
 }
 
+/* Ẩn phần tử (nút Lưu, Huỷ khi chưa sửa) */
+.hidden {
+    display: none !important;
+}
 
+/* ===== Khung chính ===== */
 .container {
     max-width: 1040px;
     margin: 0 auto;
@@ -47,12 +53,13 @@ body {
     letter-spacing: 0.3px;
 }
 
+/* ===== Thanh tìm kiếm + nút chức năng ===== */
 .toolbar {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 12px;
-    margin-bottom: 24px;
+    margin-bottom: 14px;
 }
 
 .toolbar label {
@@ -65,6 +72,12 @@ body {
     width: 200px;
 }
 
+/* Hàng chứa nút "Kết nối file CSV" */
+.csv-connect {
+    margin-bottom: 10px;
+}
+
+/* ===== Nút bấm ===== */
 .btn {
     min-width: 110px;
     padding: 10px 20px;
@@ -101,6 +114,17 @@ body {
     box-shadow: 0 8px 16px rgba(90, 100, 115, 0.4);
 }
 
+.btn-save {
+    background: var(--success);
+    box-shadow: 0 4px 10px rgba(28, 154, 58, 0.35);
+}
+
+.btn-save:hover {
+    background: var(--success-dark);
+    box-shadow: 0 8px 16px rgba(28, 154, 58, 0.45);
+}
+
+/* ===== Form nhập liệu ===== */
 .form-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -150,46 +174,25 @@ input:disabled {
     box-shadow: none;
 }
 
+/* Ô đang khoá (chưa bấm "Sửa thông tin") */
+input[readonly] {
+    color: #5b6b7a;
+    background: #eef3f5;
+    cursor: default;
+}
+
+input[readonly]:focus {
+    border-color: transparent;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
 .actions {
     display: flex;
     gap: 12px;
     margin-top: 12px;
 }
 
-
-.csv-picker {
-    display: none;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 14px;
-    padding: 10px 14px;
-    color: #fff;
-    font-weight: 600;
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: var(--radius-md);
-}
-
-.csv-picker input[type="file"] {
-    font-size: 13px;
-    color: #fff;
-}
-
-.csv-picker input[type="file"]::file-selector-button {
-    margin-right: 10px;
-    padding: 7px 14px;
-    font-weight: 600;
-    color: #fff;
-    background: var(--primary);
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-.csv-picker input[type="file"]::file-selector-button:hover {
-    background: var(--primary-dark);
-}
-
-
+/* ===== Bảng danh sách ===== */
 .table-title {
     margin-bottom: 10px;
     padding-left: 2px;
@@ -226,21 +229,6 @@ thead th {
     border-bottom: 2px solid #e6ebf0;
 }
 
-th.sortable {
-    cursor: pointer;
-    user-select: none;
-    transition: background 0.2s ease;
-}
-
-th.sortable:hover {
-    background: #eaf0f5;
-}
-
-th.sortable span {
-    font-size: 11px;
-    color: var(--muted);
-}
-
 tbody tr {
     cursor: pointer;
     transition: background 0.15s ease;
@@ -262,15 +250,13 @@ tbody tr:hover {
     background: #e8f5f5;
 }
 
-
-tbody tr.selected,
+/* Dòng đang chọn */
 tbody tr.selected-row {
     background: #d3ecec !important;
     box-shadow: inset 4px 0 0 var(--primary);
 }
 
-
-.badge,
+/* ===== Badge năm sinh ===== */
 .badge-year {
     display: inline-block;
     min-width: 52px;
@@ -290,13 +276,13 @@ tbody tr.selected-row {
     background: #ffe9d0;
 }
 
+/* ===== Nút xoá ===== */
 .btn-delete {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 34px;
     height: 34px;
-    font-size: 16px;
     color: #d93025;
     background: #fdecea;
     border: none;
@@ -321,6 +307,7 @@ tbody tr.selected-row {
     cursor: default;
 }
 
+/* ===== Màn hình nhỏ ===== */
 @media (max-width: 760px) {
     body {
         padding: 16px 8px;

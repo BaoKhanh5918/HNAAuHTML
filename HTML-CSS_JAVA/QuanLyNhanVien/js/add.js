@@ -1,131 +1,85 @@
-const STORAGE_KEY = "employees";
-const CSV_URL = "datas/data.csv";
+// =====================================================================
+// TRANG THÊM MỚI NHÂN VIÊN (add.html)
+// Dùng lại CsvStore, getEmployees, saveEmployees, tryApi từ main.js.
+// Bọc trong IIFE để biến không trùng tên với main.js.
+// =====================================================================
+(() => {
+    const inputMaNV = document.getElementById("maNV");
+    const inputHoTen = document.getElementById("hoTen");
+    const inputSdt = document.getElementById("soDienThoai");
+    const inputTk = document.getElementById("taiKhoan");
+    const inputEmail = document.getElementById("email");
+    const inputNam = document.getElementById("namSinh");
 
-const fMaNV = document.getElementById("maNV");
-const fHoTen = document.getElementById("hoTen");
-const fSdt = document.getElementById("soDienThoai");
-const fTk = document.getElementById("taiKhoan");
-const fEmail = document.getElementById("email");
-const fNam = document.getElementById("namSinh");
+    // Làm trống các ô nhập
+    function resetForm() {
+        [inputMaNV, inputHoTen, inputSdt, inputTk, inputEmail, inputNam]
+            .forEach(input => (input.value = ""));
+        inputMaNV.focus();
+    }
 
-const btnSave = document.getElementById("btnSave");
-const btnCancel = document.getElementById("btnCancel");
+    // Nhấn "Lưu thông tin"
+    document.getElementById("btnSave").addEventListener("click", async () => {
+        const id = inputMaNV.value.trim();
+        const name = inputHoTen.value.trim();
+        const phone = inputSdt.value.trim();
+        const account = inputTk.value.trim();
+        const email = inputEmail.value.trim();
+        const year = inputNam.value.trim();
 
-// Chuyển CSV thành mảng (dùng khi localStorage còn trống)
-function parseCSV(text) {
-    const lines = text
-        .replace(/^\uFEFF/, "")
-        .split(/\r?\n/)
-        .filter(line => line.trim() !== "");
+        // 1. Bắt buộc nhập đầy đủ
+        if (!id || !name || !phone || !account || !email || !year) {
+            alert("Vui lòng nhập đầy đủ thông tin");
+            return;
+        }
 
-    if (lines.length < 2) return [];
+        // 2. Số điện thoại: là số, độ dài >= 10
+        if (phone.length < 10 || isNaN(phone)) {
+            alert("Số điện thoại phải là số và có độ dài lớn hơn hoặc bằng 10");
+            inputSdt.focus();
+            return;
+        }
 
-    const header = lines[0];
-    let delimiter = ",";
-    if (header.includes("\t")) delimiter = "\t";
-    else if (header.includes(";")) delimiter = ";";
+        // 3. Email đúng định dạng
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            alert("Email không đúng định dạng");
+            inputEmail.focus();
+            return;
+        }
 
-    return lines.slice(1).map(line => {
-        const c = line.split(delimiter).map(item => item.trim());
-        return {
-            maNV: c[0],
-            hoTen: c[1],
-            soDienThoai: c[2],
-            taiKhoan: c[3],
-            email: c[4],
-            namSinh: c[5]
-        };
+        try {
+            // Chưa kết nối file CSV (và không có API) thì xin chọn file trước,
+            // để kiểm tra trùng mã trên đúng file đang dùng
+            if (!(await tryApi()) && !(await CsvStore.hasPermission())) {
+                await CsvStore.connect();
+            }
+
+            const employees = await getEmployees();
+
+            // 4. Mã nhân viên không được trùng
+            const isDuplicate = employees.some(
+                emp => String(emp.id).toLowerCase() === id.toLowerCase()
+            );
+            if (isDuplicate) {
+                alert("Mã nhân viên đã tồn tại");
+                inputMaNV.focus();
+                return;
+            }
+
+            // 5. Lưu thành công -> ghi vào file CSV, làm trống các ô nhập
+            employees.push({ id, name, phone, account, email, year });
+            await saveEmployees(employees);
+
+            alert("Lưu thông tin thành công!");
+            resetForm();
+        } catch (err) {
+            CsvStore.handleError(err);
+        }
     });
-}
 
-// Lấy danh sách hiện có (để kiểm tra trùng mã)
-// Trả về null nếu không đọc được dữ liệu
-async function getEmployees() {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) return JSON.parse(saved);
-
-    try {
-        const res = await fetch(CSV_URL);
-        if (!res.ok) throw new Error("Không đọc được file CSV");
-        const list = parseCSV(await res.text());
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-        return list;
-    } catch (err) {
-        console.error(err);
-        return null;
-    }
-}
-
-function isValidEmail(email) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
-function clearForm() {
-    [fMaNV, fHoTen, fSdt, fTk, fEmail, fNam].forEach(input => (input.value = ""));
-    fMaNV.focus();
-}
-
-// Lưu thông tin
-btnSave.addEventListener("click", async () => {
-    const maNV = fMaNV.value.trim();
-    const hoTen = fHoTen.value.trim();
-    const sdt = fSdt.value.trim();
-    const tk = fTk.value.trim();
-    const email = fEmail.value.trim();
-    const nam = fNam.value.trim();
-
-    // 1. Bắt buộc nhập đủ
-    if (!maNV || !hoTen || !sdt || !tk || !email || !nam) {
-        alert("Vui lòng nhập đầy đủ thông tin");
-        return;
-    }
-
-    // 2. Số điện thoại >= 10 ký tự
-    if (sdt.length < 10) {
-        alert("Số điện thoại phải có ít nhất 10 ký tự");
-        fSdt.focus();
-        return;
-    }
-
-    // 3. Email đúng định dạng
-    if (!isValidEmail(email)) {
-        alert("Email không đúng định dạng");
-        fEmail.focus();
-        return;
-    }
-
-    // 4. Mã nhân viên không được trùng
-    const employees = await getEmployees();
-    if (employees === null) {
-        alert("Chưa có dữ liệu nhân viên. Hãy mở index.html và chọn file data.csv trước, hoặc mở project bằng Live Server.");
-        return;
-    }
-
-    const isDuplicate = employees.some(
-        e => String(e.maNV).toLowerCase() === maNV.toLowerCase()
-    );
-    if (isDuplicate) {
-        alert("Mã nhân viên đã tồn tại");
-        fMaNV.focus();
-        return;
-    }
-
-    // 5. Lưu thành công -> lưu localStorage, reset các ô input
-    employees.push({
-        maNV,
-        hoTen,
-        soDienThoai: sdt,
-        taiKhoan: tk,
-        email,
-        namSinh: nam
+    // Nhấn "Huỷ" -> quay lại trang danh sách
+    document.getElementById("btnCancel").addEventListener("click", () => {
+        window.location.href = "index.html";
     });
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(employees));
-
-    alert("Lưu thông tin thành công");
-    clearForm();
-});
-
-// Huỷ -> quay lại trang danh sách
-btnCancel.addEventListener("click", () => {
-    window.location.href = "index.html";
-});
+})();

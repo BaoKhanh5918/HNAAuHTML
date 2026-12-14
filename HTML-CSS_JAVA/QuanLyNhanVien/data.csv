@@ -1,4 +1,6 @@
-empID,empName,empPhone,empAccount,empEmail,empYear
-1,Nguyễn Văn Thảo,0945234125,thaonv,thaonv@gmail.com,1944
-2,Trần Trọng Phúc,0965345123,phuctt,phutt@gmail.com,1995
-3,Nguyễn Chí Tài,0986543789,tainc,tainc@gmail.com,1996
+empId,empName,empPhone,empAccount,empEmail,empYear
+123,Nguyễn Văn Thảo,0945234125,thaonv,thaonv@gmail.com,1944
+234,Trần Trọng Phúc,0965345123,phuctt,phutt@gmail.com,1995
+345,Nguyễn Chí Tài,0986543789,tainc,tainc@gmail.com,1996
+456,Nguyễn Thanh Vy,0987654321,vynt,vynt@gmail.com,1999
+678,Nguyễn Huyền Bảo Khanh,0931169876,baokhanh,baokhanh05102001@gmail.com,2001
