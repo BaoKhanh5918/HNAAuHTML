@@ -10,11 +10,37 @@
     const inputTk = document.getElementById("taiKhoan");
     const inputEmail = document.getElementById("email");
     const inputNam = document.getElementById("namSinh");
+    const requiredInputs = [inputMaNV, inputHoTen, inputSdt, inputTk, inputEmail, inputNam];
+    let hasAttemptedSave = false;
+
+    function updateRequiredFieldErrors() {
+        requiredInputs.forEach(input => {
+            const isMissing = !input.value.trim();
+            input.classList.toggle("is-invalid", isMissing);
+            if (isMissing) {
+                input.setAttribute("aria-invalid", "true");
+            } else {
+                input.removeAttribute("aria-invalid");
+            }
+        });
+    }
+
+    requiredInputs.forEach(input => {
+        input.addEventListener("input", () => {
+            if (hasAttemptedSave) {
+                updateRequiredFieldErrors();
+            }
+        });
+    });
 
     // Làm trống các ô nhập
     function resetForm() {
-        [inputMaNV, inputHoTen, inputSdt, inputTk, inputEmail, inputNam]
-            .forEach(input => (input.value = ""));
+        requiredInputs.forEach(input => {
+            input.value = "";
+            input.classList.remove("is-invalid");
+            input.removeAttribute("aria-invalid");
+        });
+        hasAttemptedSave = false;
         inputMaNV.focus();
     }
 
@@ -28,7 +54,9 @@
         const year = inputNam.value.trim();
 
         // 1. Bắt buộc nhập đầy đủ
-        if (!id || !name || !phone || !account || !email || !year) {
+        hasAttemptedSave = true;
+        updateRequiredFieldErrors();
+        if (requiredInputs.some(input => !input.value.trim())) {
             alert("Vui lòng nhập đầy đủ thông tin");
             return;
         }

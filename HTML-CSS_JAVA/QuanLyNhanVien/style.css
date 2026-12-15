@@ -167,6 +167,12 @@ input[type="text"]:focus {
     box-shadow: 0 0 0 4px rgba(74, 74, 175, 0.2);
 }
 
+input[type="text"].is-invalid,
+input[type="text"].is-invalid:focus {
+    border-color: #d93025;
+    box-shadow: 0 0 0 3px rgba(217, 48, 37, 0.2);
+}
+
 input:disabled {
     color: var(--muted);
     background: #e3e8ec;
